@@ -16,7 +16,7 @@ pub enum Color {
 }
 
 impl Color {
-    fn rgb(self) -> u32 {
+    pub fn rgb(self) -> u32 {
         match self {
             Self::White => 0x00FF_FFFF,
             Self::Gray => 0x00A0_A0A0,
@@ -29,7 +29,7 @@ impl Color {
         }
     }
 
-    fn parse(value: &[u8]) -> Option<Self> {
+    pub fn parse(value: &[u8]) -> Option<Self> {
         match value {
             b"white" => Some(Self::White),
             b"gray" | b"grey" => Some(Self::Gray),

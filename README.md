@@ -2,10 +2,28 @@
 
 MistralOS est un système d’exploitation expérimental pour PC x86_64, écrit en Rust sans dépendances Cargo externes. Le projet privilégie un petit noyau lisible, des structures à capacité fixe et des pilotes PS/2 sans crate tiers.
 
+## Aperçu sans QEMU
+
+![Aperçu du shell MistralOS avec framebuffer](docs/preview.png)
+
+Le shell du noyau dessine déjà ses caractères avec `framebuffer::draw_char`. L’image ci-dessous est générée par le framebuffer logiciel du shell hôte, avec la même police et les mêmes couleurs. Pour la régénérer :
+
+```sh
+make preview
+```
+
+Pour utiliser le shell hôte et mettre à jour le PNG après chaque commande :
+
+```sh
+cargo run --bin preview -- --output build/shell.png
+```
+
+Le mode `--demo` produit directement une démonstration sans attendre de saisie.
+
 ## Fonctionnalités actuelles
 
 - démarrage Multiboot2 avec transition assembleur du mode protégé 32 bits vers le mode long 64 bits ;
-- noyau `#![no_std]` utilisant `core` ; `std` est uniquement utilisé par les tests sur l’hôte ;
+- noyau `#![no_std]` utilisant `core` ; `std` est réservé aux tests et outils hôtes, dont l’aperçu PNG ;
 - framebuffer 24/32 bits, police bitmap 8×8, couleurs RGB et curseur souris logiciel ;
 - clavier PS/2 avec majuscules, verrous et touches fléchées ;
 - souris PS/2 avec paquets signés et boutons ;
@@ -71,7 +89,8 @@ Les couleurs sont `red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `white` e
 - `src/framebuffer.rs`, `src/font.rs`, `src/cursor.rs` : affichage graphique ;
 - `src/keyboard.rs`, `src/mouse.rs`, `src/io.rs` : entrées PS/2 ;
 - `src/fs.rs` : système de fichiers RAM ;
-- `src/terminal.rs`, `src/serial.rs` : shell et consoles.
+- `src/terminal.rs`, `src/serial.rs` : shell et consoles ;
+- `src/bin/preview.rs` : shell hôte et génération PNG sans QEMU.
 
 ## Limites du prototype
 

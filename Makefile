@@ -4,7 +4,7 @@ RUSTC := rustc
 RUSTFLAGS := --target $(TARGET) --crate-type=staticlib -C opt-level=2 -C debuginfo=0 -C relocation-model=static
 SOURCES := $(wildcard src/*.rs)
 
-.PHONY: all kernel iso run run-headless test clean
+.PHONY: all kernel iso preview run run-headless test clean
 
 all: kernel
 
@@ -27,6 +27,9 @@ iso: kernel
 	cp $(BUILD)/kernel.elf $(BUILD)/iso/boot/grub/kernel.elf
 	printf '%s\n' 'set timeout=0' 'set default=0' 'menuentry MistralOS {' '  multiboot2 /boot/grub/kernel.elf' '  boot' '}' > $(BUILD)/iso/boot/grub/grub.cfg
 	grub-mkrescue -o $(BUILD)/mistralos.iso $(BUILD)/iso
+
+preview:
+	cargo run --bin preview -- --demo --output docs/preview.png
 
 run: iso
 	qemu-system-x86_64 -cdrom $(BUILD)/mistralos.iso -m 256M -boot d $(QEMU_ACCEL) -serial stdio -no-reboot
