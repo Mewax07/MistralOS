@@ -112,6 +112,13 @@ pub fn move_by(dx: i16, dy: i16) {
     }
 }
 
+pub fn position() -> (i32, i32) {
+    unsafe {
+        let cursor = &*core::ptr::addr_of!(CURSOR);
+        (cursor.x, cursor.y)
+    }
+}
+
 pub fn hide() {
     unsafe {
         (*core::ptr::addr_of_mut!(CURSOR)).hide();

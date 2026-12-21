@@ -126,6 +126,117 @@ long_mode_start:
     hlt
     jmp .Lhalt64
 
+.global enter_user_mode
+.type enter_user_mode,@function
+enter_user_mode:
+    mov %rbx, saved_rbx(%rip)
+    mov %rbp, saved_rbp(%rip)
+    mov %r12, saved_r12(%rip)
+    mov %r13, saved_r13(%rip)
+    mov %r14, saved_r14(%rip)
+    mov %r15, saved_r15(%rip)
+    mov %rsp, kernel_rsp(%rip)
+    pushfq
+    pop %rax
+    mov %rax, kernel_rflags(%rip)
+    orq $0x4, pml4(%rip)
+    orq $0x4, pdpt(%rip)
+    orq $0x4, pd0+32(%rip)
+    mov kernel_rflags(%rip), %r11
+    mov $0x23, %ax
+    mov %ax, %ds
+    mov %ax, %es
+    mov %ax, %fs
+    mov %ax, %gs
+    mov $0x23, %eax
+    push %rax
+    mov $0x900000, %eax
+    push %rax
+    push %r11
+    mov $0x1B, %eax
+    push %rax
+    lea user_main(%rip), %rax
+    push %rax
+    iretq
+
+kernel_resume:
+    mov $0x10, %ax
+    mov %ax, %ds
+    mov %ax, %es
+    mov %ax, %fs
+    mov %ax, %gs
+    mov %ax, %ss
+    mov saved_rbx(%rip), %rbx
+    mov saved_rbp(%rip), %rbp
+    mov saved_r12(%rip), %r12
+    mov saved_r13(%rip), %r13
+    mov saved_r14(%rip), %r14
+    mov saved_r15(%rip), %r15
+    ret
+
+.global isr80
+.type isr80,@function
+isr80:
+    cmp $63, %rax
+    je .Luser_exit
+    push %rax
+    push %rbx
+    push %rcx
+    push %rdx
+    push %rsi
+    push %rdi
+    push %rbp
+    push %r8
+    push %r9
+    push %r10
+    push %r11
+    push %r12
+    push %r13
+    push %r14
+    push %r15
+    mov 112(%rsp), %rdi
+    mov 72(%rsp), %rsi
+    mov 80(%rsp), %rdx
+    mov 88(%rsp), %rcx
+    call syscall_handler
+    mov %rax, 112(%rsp)
+    pop %r15
+    pop %r14
+    pop %r13
+    pop %r12
+    pop %r11
+    pop %r10
+    pop %r9
+    pop %r8
+    pop %rbp
+    pop %rdi
+    pop %rsi
+    pop %rdx
+    pop %rcx
+    pop %rbx
+    pop %rax
+    iretq
+
+.Luser_exit:
+    mov $0x10, %eax
+    push %rax
+    mov kernel_rsp(%rip), %rax
+    push %rax
+    mov kernel_rflags(%rip), %rax
+    push %rax
+    mov $0x08, %eax
+    push %rax
+    lea kernel_resume(%rip), %rax
+    push %rax
+    iretq
+
+.global default_isr
+.type default_isr,@function
+default_isr:
+    cli
+    hlt
+    jmp default_isr
+
 .align 8
 gdt:
     .quad 0
@@ -144,6 +255,7 @@ pml4:
 pdpt:
     .skip 4096
 .p2align 12
+.global pd0
 pd0:
     .skip 4096
 .p2align 12
@@ -162,5 +274,26 @@ mb_info:
 stack_bottom:
     .skip 65536
 stack_top:
+.p2align 4
+.global idt
+idt:
+    .skip 4096
+.p2align 3
+kernel_rsp:
+    .skip 8
+kernel_rflags:
+    .skip 8
+saved_rbx:
+    .skip 8
+saved_rbp:
+    .skip 8
+saved_r12:
+    .skip 8
+saved_r13:
+    .skip 8
+saved_r14:
+    .skip 8
+saved_r15:
+    .skip 8
 
 .section .note.GNU-stack,"",@progbits

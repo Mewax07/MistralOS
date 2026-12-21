@@ -6,7 +6,15 @@ use std::{
 
 const WIDTH: usize = 800;
 const HEIGHT: usize = 450;
-const PALETTE: [u32; 9] = [
+const DESKTOP_BACKGROUND: u32 = 0x001B_2A41;
+const DESKTOP_BAR: u32 = 0x0010_2030;
+const DESKTOP_TASKBAR: u32 = 0x002A_2A2A;
+const DESKTOP_WINDOW: u32 = 0x001B_1B1B;
+const DESKTOP_TITLE: u32 = 0x0035_5C7D;
+const DESKTOP_BORDER: u32 = 0x00A0_A0A0;
+const DESKTOP_GREEN: u32 = 0x0055_FF55;
+
+const PALETTE: [u32; 14] = [
     0x0000_0000,
     0x00FF_FFFF,
     0x0055_FFFF,
@@ -16,6 +24,11 @@ const PALETTE: [u32; 9] = [
     0x0055_55FF,
     0x00FF_FF55,
     0x00FF_55FF,
+    DESKTOP_BACKGROUND,
+    DESKTOP_BAR,
+    DESKTOP_TASKBAR,
+    DESKTOP_WINDOW,
+    DESKTOP_TITLE,
 ];
 
 struct Raster {
@@ -44,7 +57,27 @@ impl Raster {
         self.pixels[y * self.width + x] = palette_index(color);
     }
 
+    fn fill_rect(&mut self, x: usize, y: usize, width: usize, height: usize, color: u32) {
+        for row in y..y.saturating_add(height).min(self.height) {
+            for column in x..x.saturating_add(width).min(self.width) {
+                self.set_pixel(column, row, color);
+            }
+        }
+    }
+
     fn draw_char(&mut self, x: usize, y: usize, character: char, color: u32) {
+        self.draw_char_background(x, y, character, color, 0);
+    }
+
+    fn draw_char_background(
+        &mut self,
+        x: usize,
+        y: usize,
+        character: char,
+        color: u32,
+        background: u32,
+    ) {
+        self.fill_rect(x, y, font::WIDTH, font::HEIGHT, background);
         let glyph = font::glyph(character);
         for (row, bits) in glyph.iter().enumerate() {
             for column in 0..font::WIDTH {
@@ -52,6 +85,12 @@ impl Raster {
                     self.set_pixel(x + column, y + row, color);
                 }
             }
+        }
+    }
+
+    fn draw_text(&mut self, x: usize, y: usize, value: &str, color: u32, background: u32) {
+        for (index, character) in value.chars().enumerate() {
+            self.draw_char_background(x + index * font::WIDTH, y, character, color, background);
         }
     }
 
@@ -228,6 +267,74 @@ impl PreviewTerminal {
         }
     }
 
+    fn render_desktop(&mut self) {
+        self.raster
+            .fill_rect(0, 0, WIDTH, HEIGHT, DESKTOP_BACKGROUND);
+        self.raster.fill_rect(0, 0, WIDTH, 24, DESKTOP_BAR);
+        self.raster
+            .draw_text(8, 4, "MistralOS Bureau", 0x0055_FFFF, DESKTOP_BAR);
+        self.raster
+            .draw_text(16, 48, "Applications", 0x00FF_FFFF, DESKTOP_BACKGROUND);
+        self.raster
+            .draw_text(16, 64, "Fichiers", 0x00FF_FFFF, DESKTOP_BACKGROUND);
+
+        self.raster.fill_rect(128, 64, 640, 320, DESKTOP_BORDER);
+        self.raster.fill_rect(129, 65, 638, 318, DESKTOP_WINDOW);
+        self.raster.fill_rect(129, 65, 638, 24, DESKTOP_TITLE);
+        self.raster.draw_text(
+            136,
+            72,
+            "Application utilisateur - CPL3",
+            0x00FF_FFFF,
+            DESKTOP_TITLE,
+        );
+        self.raster.draw_text(
+            152,
+            112,
+            "Mode utilisateur actif",
+            DESKTOP_GREEN,
+            DESKTOP_WINDOW,
+        );
+        self.raster.draw_text(
+            152,
+            136,
+            "L'application passe par les syscalls.",
+            0x00FF_FFFF,
+            DESKTOP_WINDOW,
+        );
+        self.raster.draw_text(
+            152,
+            160,
+            "Echap ou Terminal: retour au noyau.",
+            0x00FF_FFFF,
+            DESKTOP_WINDOW,
+        );
+        self.raster.draw_text(
+            152,
+            184,
+            "Framebuffer reserve au compositeur.",
+            0x0055_FFFF,
+            DESKTOP_WINDOW,
+        );
+
+        let taskbar_y = HEIGHT - 32;
+        self.raster
+            .fill_rect(0, taskbar_y, WIDTH, 32, DESKTOP_TASKBAR);
+        self.raster
+            .draw_text(8, taskbar_y + 8, "Terminal", 0x00FF_FFFF, DESKTOP_TASKBAR);
+        self.raster
+            .draw_text(104, taskbar_y + 8, "Fichiers", 0x00FF_FFFF, DESKTOP_TASKBAR);
+        self.raster
+            .draw_text(208, taskbar_y + 8, "User App", 0x0055_FFFF, DESKTOP_TASKBAR);
+        self.raster.draw_text(
+            WIDTH - 88,
+            taskbar_y + 8,
+            "Bureau",
+            DESKTOP_GREEN,
+            DESKTOP_TASKBAR,
+        );
+    }
+
     fn save(&self, path: &Path) -> io::Result<()> {
         self.raster.save(path)
     }
@@ -340,11 +447,13 @@ fn adler32(data: &[u8]) -> u32 {
 
 fn main() -> io::Result<()> {
     let mut demo = false;
+    let mut desktop = false;
     let mut output = PathBuf::from("build/preview.png");
     let mut arguments = env::args().skip(1);
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--demo" => demo = true,
+            "--desktop" => desktop = true,
             "--output" => {
                 let path = arguments.next().ok_or_else(|| {
                     io::Error::new(io::ErrorKind::InvalidInput, "--output attend un chemin")
@@ -352,7 +461,7 @@ fn main() -> io::Result<()> {
                 output = PathBuf::from(path);
             }
             "--help" => {
-                println!("Usage: preview [--demo] [--output FICHIER.png]");
+                println!("Usage: preview [--demo] [--desktop] [--output FICHIER.png]");
                 return Ok(());
             }
             _ => {
@@ -365,6 +474,12 @@ fn main() -> io::Result<()> {
     }
 
     let mut terminal = PreviewTerminal::new();
+    if desktop {
+        terminal.render_desktop();
+        terminal.save(&output)?;
+        println!("Bureau genere: {}", output.display());
+        return Ok(());
+    }
     terminal.init();
     if demo {
         terminal.run("ls");

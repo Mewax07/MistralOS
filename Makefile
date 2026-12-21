@@ -30,6 +30,7 @@ iso: kernel
 
 preview:
 	cargo run --bin preview -- --demo --output docs/preview.png
+	cargo run --bin preview -- --desktop --output docs/desktop.png
 
 run: iso
 	qemu-system-x86_64 -cdrom $(BUILD)/mistralos.iso -m 256M -boot d $(QEMU_ACCEL) -serial stdio -no-reboot

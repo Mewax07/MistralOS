@@ -52,6 +52,7 @@ pub struct Terminal {
     color: Color,
     files: fs::FileSystem,
     memory_total: u64,
+    suppress_prompt: bool,
 }
 
 impl Terminal {
@@ -64,11 +65,14 @@ impl Terminal {
             color: Color::White,
             files: fs::FileSystem::new(),
             memory_total: 0,
+            suppress_prompt: false,
         }
     }
 
     pub fn init(&mut self, memory_total: u64) {
         self.memory_total = memory_total;
+        self.color = Color::White;
+        self.suppress_prompt = false;
         let _ = self.files.write("hello.txt", b"Bonjour depuis MistralOS!");
         let _ = self
             .files
@@ -105,7 +109,11 @@ impl Terminal {
                 command[..length].copy_from_slice(&self.input[..length]);
                 self.input_len = 0;
                 self.execute(&command[..length]);
-                self.prompt();
+                if self.suppress_prompt {
+                    self.suppress_prompt = false;
+                } else {
+                    self.prompt();
+                }
             }
             keyboard::Key::Backspace => self.backspace(),
             keyboard::Key::Tab => self.write_str("    "),
@@ -123,7 +131,7 @@ impl Terminal {
         match name {
             b"" => {}
             b"help" => self.write_str(
-                "Commandes:\n  help              afficher cette aide\n  ls                lister les fichiers\n  cat <fichier>     afficher un fichier\n  write <fichier> <texte>  créer ou modifier un fichier\n  rm <fichier>      supprimer un fichier\n  echo <texte>      afficher du texte\n  color <couleur>   red, green, blue, yellow, cyan, magenta, white, gray\n  clear             effacer l'écran\n  mem               afficher la mémoire\n  about             informations sur le système\n  reboot            redémarrer la machine\n",
+                "Commandes:\n  help              afficher cette aide\n  ls                lister les fichiers\n  cat <fichier>     afficher un fichier\n  write <fichier> <texte>  créer ou modifier un fichier\n  rm <fichier>      supprimer un fichier\n  echo <texte>      afficher du texte\n  color <couleur>   red, green, blue, yellow, cyan, magenta, white, gray\n  clear             effacer l'écran\n  mem               afficher la mémoire\n  about             informations sur le système\n  desktop           lancer l'application utilisateur CPL3\n  reboot            redémarrer la machine\n",
             ),
             b"ls" => {
                 for index in 0..self.files.len() {
@@ -196,6 +204,15 @@ impl Terminal {
                 self.write_str(" o\n");
             }
             b"about" => self.write_str("MistralOS: noyau x86_64 no_std, Multiboot2, PS/2 et framebuffer.\n"),
+            b"desktop" => {
+                cursor::hide();
+                crate::desktop::init();
+                cursor::show();
+                crate::modes::enter();
+                self.init(self.memory_total);
+                crate::desktop::draw_taskbar();
+                self.suppress_prompt = true;
+            }
             b"reboot" => keyboard::reboot(),
             _ => self.write_str("commande inconnue; tapez help\n"),
         }

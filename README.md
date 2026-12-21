@@ -6,7 +6,9 @@ MistralOS est un système d’exploitation expérimental pour PC x86_64, écrit 
 
 ![Aperçu du shell MistralOS avec framebuffer](docs/preview.png)
 
-Le shell du noyau dessine déjà ses caractères avec `framebuffer::draw_char`. L’image ci-dessous est générée par le framebuffer logiciel du shell hôte, avec la même police et les mêmes couleurs. Pour la régénérer :
+![Aperçu du bureau MistralOS avec barre des tâches](docs/desktop.png)
+
+Le shell du noyau dessine déjà ses caractères avec `framebuffer::draw_char`. Les images ci-dessous sont générées par le framebuffer logiciel du shell hôte, avec la même police et les mêmes couleurs. Pour les régénérer :
 
 ```sh
 make preview
@@ -18,7 +20,7 @@ Pour utiliser le shell hôte et mettre à jour le PNG après chaque commande :
 cargo run --bin preview -- --output build/shell.png
 ```
 
-Le mode `--demo` produit directement une démonstration sans attendre de saisie.
+Le mode `--demo` produit directement une démonstration du shell sans attendre de saisie ; `--desktop` produit le bureau et sa barre des tâches.
 
 ## Fonctionnalités actuelles
 
@@ -29,7 +31,8 @@ Le mode `--demo` produit directement une démonstration sans attendre de saisie.
 - souris PS/2 avec paquets signés et boutons ;
 - allocateur par liste libre de 256 Kio, alignement 16 octets, division et coalescence des blocs ;
 - système de fichiers RAM avec 16 fichiers de 512 octets maximum ;
-- terminal série et graphique avec les commandes `help`, `ls`, `cat`, `write`, `rm`, `echo`, `color`, `clear`, `mem`, `about` et `reboot`.
+- terminal série et graphique avec les commandes `help`, `ls`, `cat`, `write`, `rm`, `echo`, `color`, `clear`, `mem`, `about`, `desktop` et `reboot` ;
+- bureau avec barre des tâches, fenêtres, explorateur et application utilisateur en CPL3 ;
 
 Le chargeur GRUB et QEMU sont des outils de construction et de test sur l’hôte, pas des dépendances Rust du noyau.
 
@@ -90,11 +93,12 @@ Les couleurs sont `red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `white` e
 - `src/keyboard.rs`, `src/mouse.rs`, `src/io.rs` : entrées PS/2 ;
 - `src/fs.rs` : système de fichiers RAM ;
 - `src/terminal.rs`, `src/serial.rs` : shell et consoles ;
-- `src/bin/preview.rs` : shell hôte et génération PNG sans QEMU.
+- `src/bin/preview.rs` : shell hôte et génération PNG sans QEMU ;
+- `docs/MODE_USER.md` : GDT, TSS, IDT, pagination et ABI des syscalls.
 
 ## Limites du prototype
 
-Le système de fichiers est volatil, les entrées sont interrogées par polling plutôt que par interrupts, et il n’y a pas encore de VFS, de disque persistant, de gestion SMP ou de protection des processus. Ces éléments constituent les prochaines étapes, pas des fonctionnalités déjà disponibles.
+Le système de fichiers est volatil, les entrées sont interrogées par polling plutôt que par interrupts, et il n’y a pas encore de VFS, de disque persistant, de gestion SMP, d'ordonnanceur de processus ou de protection mémoire fine entre applications. Le mode utilisateur actuel est une démonstration CPL3 avec une zone dédiée de 2 Mio ; voir [MODE_USER.md](docs/MODE_USER.md). Ces éléments constituent les prochaines étapes, pas des fonctionnalités déjà disponibles.
 
 ## Police
 

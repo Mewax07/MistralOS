@@ -6,6 +6,7 @@ PHDRS
 {
     text PT_LOAD FLAGS(5);
     data PT_LOAD FLAGS(6);
+    user PT_LOAD FLAGS(5);
 }
 
 SECTIONS
@@ -37,6 +38,11 @@ SECTIONS
         *(COMMON)
         *(.bss .bss.*)
     } :data
+
+    .user 8M : ALIGN(16)
+    {
+        KEEP(*(.user.text .user.text.*))
+    } :user
 
     /DISCARD/ :
     {
