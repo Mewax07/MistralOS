@@ -1,0 +1,22 @@
+[package]
+name = "mistralos"
+version = "0.1.0"
+edition = "2021"
+description = "A small experimental operating system written in Rust"
+license = "MIT"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "preview"
+path = "src/bin/preview.rs"
+
+[dependencies]
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 2
